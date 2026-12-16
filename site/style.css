@@ -180,3 +180,80 @@ h1 .dot { color: #35d6c8; }
   html { scroll-behavior: auto; }
 }
 
+/* ================= fundo decorativo animado (camada nova) ================= */
+body {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255, 97, 44, .14), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 88% 30%, rgba(255, 79, 216, .07), transparent 65%),
+    radial-gradient(ellipse 80% 60% at 8% 72%, rgba(53, 214, 200, .09), transparent 62%),
+    linear-gradient(180deg, #070b10 0%, #05080c 42%, #080a12 78%, #050608 100%);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px);
+  mix-blend-mode: overlay;
+}
+main, .topbar, .footer { position: relative; z-index: 1; }
+.bg-grid { animation: gridScroll 9s linear infinite; }
+@keyframes gridScroll {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 44px, 0 0; }
+}
+.bg-glow { animation: floatGlow 11s ease-in-out infinite alternate; }
+.glow-c { width: 420px; height: 420px; top: 62%; right: -160px; background: rgba(255, 79, 216, .1); animation-delay: -5s; }
+@keyframes floatGlow {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-36px, 44px, 0) scale(1.12); }
+}
+#bg-particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .85; }
+.bg-road {
+  position: fixed; left: 50%; bottom: -14vh; z-index: 0; width: 180vmax; height: 42vh;
+  transform: translateX(-50%) perspective(420px) rotateX(62deg);
+  transform-origin: 50% 100%; pointer-events: none; opacity: .5;
+  background:
+    repeating-linear-gradient(90deg, rgba(126, 232, 220, .16) 0 2px, transparent 2px 90px),
+    repeating-linear-gradient(0deg, rgba(255, 138, 95, .22) 0 3px, transparent 3px 64px);
+  animation: roadMove 1.15s linear infinite;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 32%, #000 78%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 32%, #000 78%, transparent);
+}
+@keyframes roadMove {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 0, 0 64px; }
+}
+.hero { position: relative; }
+.hero-watermark {
+  position: absolute; left: 50%; top: 44%; z-index: -1; transform: translate(-50%, -50%);
+  font: 900 24vw/1 "Arial Narrow", Impact, sans-serif; letter-spacing: 6px; color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 138, 95, .14); pointer-events: none; user-select: none; white-space: nowrap;
+}
+.hero::after {
+  content: ""; position: absolute; left: 50%; bottom: -26px; width: min(560px, 80%); height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, rgba(255,97,44,.65), rgba(53,214,200,.65), transparent);
+}
+.btn-download { isolation: isolate; }
+.btn-download::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 42%; z-index: 1;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.5), transparent);
+  transform: skewX(-18deg); animation: shineSweep 2.8s ease-in-out infinite;
+}
+@keyframes shineSweep {
+  0%, 55% { left: -60%; }
+  100% { left: 125%; }
+}
+.btn-download-main, .btn-download small { position: relative; z-index: 2; }
+.feature, .world-card, .steps li, .terminal, .shot {
+  box-shadow: 0 10px 34px rgba(0,0,0,.38);
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.feature:hover, .steps li:hover { transform: translateY(-3px); border-color: rgba(255,97,44,.55); box-shadow: 0 16px 40px rgba(0,0,0,.5), 0 0 22px rgba(255,97,44,.12); }
+.shot-main img, .shot-side img { transition: transform .8s ease; }
+.shot:hover img { transform: scale(1.035); }
+.car-list li { transition: border-color .2s, background .2s, transform .2s; }
+.car-list li:hover { border-color: rgba(255,97,44,.6); background: rgba(255,97,44,.09); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  .bg-grid, .bg-road, .bg-glow, .btn-download::after { animation: none !important; }
+}
+

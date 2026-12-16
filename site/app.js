@@ -97,4 +97,45 @@
       })();
     });
   }
+
+  /* ---------- partículas decorativas do fundo ---------- */
+  var canvas = document.getElementById('bg-particles');
+  if (canvas && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var ctx2 = canvas.getContext('2d');
+    var W = 0, H = 0, parts = [];
+    var COLORS = ['255,138,95', '126,232,220', '255,214,138', '255,120,210'];
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    function spawn(atBottom) {
+      return {
+        x: Math.random() * W,
+        y: atBottom ? H + 6 : Math.random() * H,
+        r: Math.random() * 1.9 + 0.5,
+        vy: -(Math.random() * 0.55 + 0.18),
+        vx: (Math.random() - 0.5) * 0.22,
+        a: Math.random() * 0.55 + 0.15,
+        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+        tw: Math.random() * Math.PI * 2,
+      };
+    }
+    resize();
+    for (var i = 0; i < 70; i++) parts.push(spawn(false));
+    window.addEventListener('resize', resize);
+    (function draw() {
+      ctx2.clearRect(0, 0, W, H);
+      for (var j = 0; j < parts.length; j++) {
+        var p = parts[j];
+        p.x += p.vx; p.y += p.vy; p.tw += 0.03;
+        if (p.y < -8 || p.x < -8 || p.x > W + 8) parts[j] = spawn(true);
+        var alpha = p.a * (0.65 + 0.35 * Math.sin(p.tw));
+        ctx2.beginPath();
+        ctx2.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx2.fillStyle = 'rgba(' + p.c + ',' + alpha.toFixed(3) + ')';
+        ctx2.fill();
+      }
+      requestAnimationFrame(draw);
+    })();
+  }
 })();
