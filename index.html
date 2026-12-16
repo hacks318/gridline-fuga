@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#090d10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GRIDLINE FUGA" />
+    <meta name="description" content="GRIDLINE FUGA: jogo 3D de perseguição na estrada. Fuja da polícia, desvie de caminhões e carros, compre, customize e misture peças de 30 carros 3D em 3 mundos e 10 fases." />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>GRIDLINE FUGA — Perseguição 3D na Estrada</title>
+  </head>
+  <body>
+    <div id="game"></div>
+
+    <main id="menu" class="menu">
+      <header class="topbar">
+        <button class="brand" id="brand-home" type="button" aria-label="Início Gridline Fuga">
+          <span class="brand-mark">G</span>
+          <span class="brand-text">GRID<span class="brand-light">LINE</span><small>FUGA NA ESTRADA</small></span>
+        </button>
+        <div class="topbar-right">
+          <div class="money-chip" title="Seu dinheiro">
+            <span class="money-symbol">R$</span>
+            <span class="money-copy"><small>DINHEIRO</small><strong id="money-value">0</strong></span>
+          </div>
+          <button class="icon-btn" id="sound-toggle" type="button" aria-label="Alternar som">♫</button>
+        </div>
+      </header>
+
+      <!-- INÍCIO -->
+      <section class="view view-home" id="view-home">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> PERSEGUIÇÃO SEM LIMITES</p>
+          <h1>FUJA.<br /><span>ACELERE.</span></h1>
+          <p class="hero-desc">Uma reta infinita, caminhões e carros em cada faixa e a polícia na sua cola. Desvie, use o nitro e fature dinheiro para montar a máquina dos seus sonhos.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" type="button" data-view="phases"><span>JOGAR AGORA</span><span class="arrow">↗</span></button>
+            <button class="btn btn-ghost" type="button" data-view="shop"><span>VER LOJA</span><span class="arrow">→</span></button>
+          </div>
+          <div class="hero-stats">
+            <div><strong>30</strong><span>CARROS 3D</span></div>
+            <i></i>
+            <div><strong>10</strong><span>FASES</span></div>
+            <i></i>
+            <div><strong>03</strong><span>MUNDOS</span></div>
+          </div>
+        </div>
+        <div class="hero-side">
+          <div class="hero-card">
+            <span class="hero-card-tag">CARRO ATUAL</span>
+            <strong id="hero-car-name">LANCER EVO X</strong>
+            <small id="hero-car-tag">SEDÃ DE RALI</small>
+          </div>
+          <div class="hero-map-badge">
+            <small>MUNDO ATUAL</small>
+            <strong id="hero-world-name">LITORAL NORTE</strong>
+          </div>
+          <div class="hero-phase-box">
+            <div class="hero-phase-label"><span id="hero-phase-label">FASE 1 DE 10</span><b id="hero-phase-pct">0%</b></div>
+            <div class="progress"><i id="hero-phase-bar"></i></div>
+            <button class="link-btn" type="button" data-view="phases">VER FASES →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FASES -->
+      <section class="view view-panel" id="view-phases">
+        <div class="panel panel-phases">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> 10 FASES · 10 CARROS PARA LIBERAR</p>
+              <h2>ESCOLHA A <span>FUGA.</span></h2>
+            </div>
+            <p class="panel-note">Cada fase concluída libera um carro novo e mais policiais na cola. complete uma para destravar a próxima.</p>
+          </div>
+          <div class="phase-grid" id="phase-list"></div>
+        </div>
+      </section>
+
+      <!-- MUNDOS -->
+      <section class="view view-panel" id="view-worlds">
+        <div class="panel panel-worlds">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> TRÊS CENÁRIOS · TRÊS RECOMPENSAS</p>
+              <h2>ESCOLHA O <span>MUNDO.</span></h2>
+            </div>
+            <p class="panel-note">O cenário muda a paisagem, o volume de trânsito e o multiplicador de dinheiro. O mundo escolhido aparece no fundo do menu e vale para qualquer fase.</p>
+          </div>
+          <div class="world-grid" id="world-list"></div>
+          <div class="panel-footer">
+            <span class="panel-hint">Dica: mundos mais difíceis pagam mais por fase concluída e por ultrapassagem perigosa.</span>
+            <button class="btn btn-primary" type="button" data-view="phases"><span>CORRER NESTE MUNDO</span><span class="arrow">↗</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOJA -->
+      <section class="view view-panel" id="view-shop">
+        <div class="panel panel-shop">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> CONCESSIONÁRIA PREMIUM · 30 MÁQUINAS</p>
+              <h2>LOJA DE <span>CARROS.</span></h2>
+            </div>
+            <div class="balance"><small>SEU DINHEIRO</small><strong><span>R$</span> <span id="shop-money">0</span></strong></div>
+          </div>
+          <div class="shop-layout">
+            <div class="showroom">
+              <div class="studio-slot" id="shop-studio">
+                <div class="studio-fallback hidden" id="shop-fallback">🏎</div>
+              </div>
+              <span class="studio-tag" id="shop-tag">À VENDA</span>
+              <span class="studio-hint">↻ arraste para girar</span>
+              <div class="showroom-info">
+                <div class="showroom-title">
+                  <div><small id="shop-index">01 / 30</small><h3 id="shop-name">LANCER EVO X</h3><p id="shop-tagline">SEDÃ DE RALI</p></div>
+                  <div class="price" id="shop-price">GRÁTIS</div>
+                </div>
+                <div class="stat-bars" id="shop-stats"></div>
+                <button class="btn btn-primary btn-block" id="shop-action" type="button"><span>COMPRAR</span><span class="arrow">→</span></button>
+                <p class="hint" id="shop-hint"></p>
+              </div>
+            </div>
+            <div class="shop-list-wrap">
+              <div class="list-head"><span>ESCOLHA SEU PRÓXIMO CARRO</span><span id="shop-count">1 DE 30 DESBLOQUEADOS</span></div>
+              <div class="shop-grid" id="shop-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GARAGEM -->
+      <section class="view view-panel" id="view-garage">
+        <div class="panel panel-garage">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-line"></span> OFICINA · UPGRADES · ESTILO · PEÇAS</p>
+              <h2>GARAGEM<span>.</span></h2>
+            </div>
+            <div class="balance"><small>SEU DINHEIRO</small><strong><span>R$</span> <span id="garage-money">0</span></strong></div>
+          </div>
+          <div class="garage-layout">
+            <div class="garage-left">
+              <div class="studio-slot garage-studio" id="garage-studio">
+                <div class="studio-fallback hidden" id="garage-fallback">🏎</div>
+              </div>
+              <span class="studio-hint">↻ arraste para girar</span>
+              <div class="garage-car-head">
+                <div><small id="garage-car-class">SEDÃ DE RALI</small><h3 id="garage-car-name">LANCER EVO X</h3></div>
+                <button class="btn btn-primary btn-sm" id="garage-equip" type="button"><span>EQUIPADO</span><span class="arrow">✓</span></button>
+              </div>
+              <div class="garage-car-picker" id="garage-car-picker"></div>
+            </div>
+            <div class="garage-right">
+              <div class="tabs" id="garage-tabs">
+                <button class="tab active" type="button" data-tab="upgrades">UPGRADES</button>
+                <button class="tab" type="button" data-tab="style">ESTILO</button>
+                <button class="tab" type="button" data-tab="parts">PEÇAS</button>
+              </div>
+              <div class="tab-panel" id="garage-tab-upgrades"></div>
+              <div class="tab-panel hidden" id="garage-tab-style"></div>
+              <div class="tab-panel hidden" id="garage-tab-parts"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="bottom-nav" id="bottom-nav">
+        <button class="nav-item active" type="button" data-view="home">
+          <svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>INÍCIO</span>
+        </button>
+        <button class="nav-item" type="button" data-view="phases">
+          <svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 3 2 3H5"/></svg><span>FASES</span>
+        </button>
+        <button class="nav-item" type="button" data-view="worlds">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>MUNDOS</span>
+        </button>
+        <button class="nav-item" type="button" data-view="shop">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM8 8V6a4 4 0 0 1 8 0v2"/></svg><span>LOJA</span>
+        </button>
+        <button class="nav-item" type="button" data-view="garage">
+          <svg viewBox="0 0 24 24"><path d="M3 20V9l9-5 9 5v11M7 20v-6h10v6M7 17h10"/></svg><span>GARAGEM</span>
+        </button>
+      </footer>
+    </main>
+
+    <!-- HUD DA CORRIDA -->
+    <section id="race-hud" class="race-hud hidden" aria-label="Painel da fuga">
+      <div class="hud-top">
+        <div class="hud-left">
+          <button class="hud-pause" id="pause-btn" type="button" aria-label="Pausar">II</button>
+          <div class="hud-phase">
+            <small>FASE <b id="hud-phase">1</b> · <span id="hud-world">LITORAL NORTE</span></small>
+            <div class="hud-progress"><i id="hud-progress"></i><span id="hud-distance">0 / 1000 m</span></div>
+          </div>
+        </div>
+        <div class="hud-right">
+          <div class="hud-speed"><strong id="hud-speed">000</strong><span>KM/H</span></div>
+        </div>
+      </div>
+      <div class="mirror-wrap">
+        <div id="mirror-frame" class="mirror-frame"></div>
+        <span class="mirror-label">POLÍCIA</span>
+      </div>
+
+      <div class="hud-info">
+        <div class="hud-cops"><span class="siren-dot"></span><span id="hud-cops-label">1 POLICIAL</span><b id="hud-cop-gap">18 m</b></div>
+        <div class="hud-bar-row"><span>NITRO</span><div class="hud-bar nitro"><i id="hud-nitro"></i></div></div>
+        <div class="hud-bar-row"><span>CARRO</span><div class="hud-bar health"><i id="hud-health"></i></div></div>
+        <div class="hud-run">BÔNUS <b id="hud-bonus">R$ 0</b><em id="hud-combo"></em></div>
+        <div class="hud-busted" id="hud-busted"><span>PERSEGUIÇÃO</span><div class="progress"><i id="hud-busted-bar"></i></div></div>
+      </div>
+
+      <div class="race-message" id="race-message"><span>3</span></div>
+      <div class="hud-popups" id="hud-popups"></div>
+      <div class="damage-vignette" id="damage-vignette"></div>
+
+      <div class="hud-controls">
+        <div class="steer-controls">
+          <button class="ctrl-btn steer" type="button" data-ctrl="left" aria-label="Mover para a esquerda">◀</button>
+          <button class="ctrl-btn steer" type="button" data-ctrl="right" aria-label="Mover para a direita">▶</button>
+        </div>
+        <div class="pedal-controls">
+          <button class="ctrl-btn brake" type="button" data-ctrl="brake" aria-label="Frear"><span>FREIO</span></button>
+          <button class="ctrl-btn nitro" type="button" data-ctrl="nitro" aria-label="Nitro"><span>NITRO</span><i id="nitro-ring"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTADO -->
+    <section id="result-screen" class="overlay hidden" aria-label="Resultado da fuga">
+      <div class="result-card">
+        <p class="eyebrow" id="result-eyebrow"><span class="eyebrow-line"></span> FUGA CONCLUÍDA</p>
+        <h2 id="result-title">FASE 1<br /><span>CONCLUÍDA.</span></h2>
+        <p class="result-desc" id="result-desc">Você despistou a polícia.</p>
+        <div class="result-stats">
+          <div><small>DISTÂNCIA</small><strong id="result-distance">1000 m</strong></div>
+          <div><small>FASE</small><strong id="result-phase">01 / 10</strong></div>
+          <div><small>POLICIAIS</small><strong id="result-cops">1</strong></div>
+        </div>
+        <div class="result-rewards" id="result-rewards"></div>
+        <div class="result-unlock hidden" id="result-unlock"></div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="result-primary" type="button"><span>PRÓXIMA FASE</span><span class="arrow">↗</span></button>
+          <button class="btn btn-ghost" id="result-retry" type="button"><span>TENTAR NOVAMENTE</span><span class="arrow">↻</span></button>
+          <button class="btn btn-ghost" id="result-menu" type="button"><span>VOLTAR AO MENU</span><span class="arrow">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSA -->
+    <section id="pause-screen" class="overlay hidden" aria-label="Jogo pausado">
+      <div class="result-card pause-card">
+        <p class="eyebrow"><span class="eyebrow-line"></span> JOGO PAUSADO</p>
+        <h2>RESPIRE.<br /><span>DEPOIS FUJA.</span></h2>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="pause-continue" type="button"><span>CONTINUAR FUGA</span><span class="arrow">↗</span></button>
+          <button class="btn btn-ghost" id="pause-restart" type="button"><span>REINICIAR FASE</span><span class="arrow">↻</span></button>
+          <button class="btn btn-ghost" id="pause-quit" type="button"><span>SAIR PARA O MENU</span><span class="arrow">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <div id="loading" class="loading-screen">
+      <span class="brand-mark">G</span>
+      <p id="loading-label">MONTANDO A ESTRADA<span class="loading-dots">...</span></p>
+      <div class="loading-bar"><span id="loading-bar"></span></div>
+    </div>
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
