@@ -28,6 +28,12 @@ export const WORLDS = [
     description: 'A reta mais perigosa: trânsito denso, luzes de neon e a maior recompensa do jogo — 45% a mais em cada fase concluída.',
     mult: 1.45, traffic: 1.26, difficulty: 'DIFÍCIL', accent: '#ff4fd8',
   },
+  {
+    id: 'treino', name: 'MUNDO ABERTO', subtitle: 'MODO TREINO LIVRE', theme: 'coast',
+    tagline: 'Área livre para treinar sem polícia e sem meta.',
+    description: 'Modo treino na estrada do litoral: sem polícia, sem distância para cumprir e com acostamento largo para praticar trocas de faixa, curvas e o nitro. Perfeito para aprender antes das fases.',
+    mult: 1.0, traffic: 0.9, difficulty: 'LIVRE', accent: '#7dff8a',
+  },
 ];
 
 export const UPGRADE_TYPES = [
@@ -122,10 +128,15 @@ for (const car of CARS) {
   car.glb = POLY_GLB[car.id] || KENNEY_BY_TYPE[car.type][car.index % 2];
 }
 
-/* Velocidade máxima sobe carro a carro, sem exagero:
-   Lancer 232 km/h → SF90 348 km/h (+4 km/h por carro da lista). */
+/* Velocidade máxima REAL de cada modelo (km/h, valores de fábrica
+   aproximados na ordem oficial da lista). */
+const REAL_TOP_SPEEDS = [
+  250, 265, 315, 280, 250, 255, 257, 235, 275, 307,
+  290, 296, 282, 282, 250, 330, 290, 305, 303, 330,
+  330, 285, 350, 325, 350, 341, 407, 420, 440, 340,
+];
 for (const car of CARS) {
-  car.topSpeed = 232 + car.index * 4;
+  car.topSpeed = REAL_TOP_SPEEDS[car.index];
 }
 
 /* Modelos realistas do Sketchfab (CC-BY/CC0, otimizados com gltf-transform),

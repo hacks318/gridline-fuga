@@ -564,7 +564,7 @@ h1 span, h2 span { color: var(--orange); }
   .phase-card { padding: 13px 14px; grid-template-columns: 48px 1fr auto; }
   .phase-copy strong { font-size: 19px; }
   .phase-reward { font-size: 19px; }
-  .world-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+  .world-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }
   .world-card { flex-direction: column; }
   .world-art { height: 150px; }
   .world-copy > strong { font-size: 27px; }

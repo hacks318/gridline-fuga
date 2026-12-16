@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   SAVE_KEY, SPEED_DIV, ROAD_HALF, LANE_X, MAX_UPGRADE, POLICE_BY_PHASE,
-  PHASE_DISTANCES, PHASE_REWARDS, COP_SPEED_KMH, TRAFFIC_BY_PHASE,
+  PHASE_DISTANCES, PHASE_REWARDS, TRAFFIC_BY_PHASE,
   WORLDS, CARS, UPGRADE_TYPES, PAINTS, RIMS, NEONS, SPOILERS, DEFAULT_SAVE,
 } from './data.js';
 import {
@@ -642,7 +642,7 @@ function showView(view) {
 let shopPreviewId = save.selectedCarId;
 function statRows(car) {
   const rows = [
-    ['VELOCIDADE', `${Math.round(car.topSpeed)} km/h`, car.topSpeed / 348],
+    ['VELOCIDADE', `${Math.round(car.topSpeed)} km/h`, car.topSpeed / 440],
     ['ACELERAÇÃO', car.acceleration.toFixed(1), car.acceleration / 10],
     ['CURVA', car.handling.toFixed(1), car.handling / 10],
     ['BLINDAGEM', car.armor.toFixed(1), car.armor / 10],
@@ -1114,9 +1114,12 @@ function startRace(phase) {
   audio.resume();
   const car = carById(save.selectedCarId);
   const w = worldById(save.selectedWorldId);
+  const training = w.id === 'treino';
   const stats = statsFor(car.id);
+  ensureSketchfab(car);
   Object.assign(race, {
-    active: true, paused: false, state: 'countdown', phase, distanceGoal: PHASE_DISTANCES[phase - 1],
+    active: true, paused: false, state: 'countdown', phase, training,
+    distanceGoal: training ? Infinity : PHASE_DISTANCES[phase - 1],
     traveled: 0, speed: 0, x: LANE_X, vx: 0, nitro: stats.nitroCap, maxNitro: stats.nitroCap,
     health: 100, invuln: 0.6, shake: 0, bonus: 0, combo: 0, comboTimer: 0, busted: 0,
     countdown: 3, elapsed: 0, stats, car, worldDef: w, lastCount: 0, hudTimer: 0,
@@ -1129,7 +1132,7 @@ function startRace(phase) {
   addCarGlows(built, false, true);
   raceGroup.add(built.root);
   player = built;
-  const count = POLICE_BY_PHASE[phase - 1];
+  const count = training ? 0 : POLICE_BY_PHASE[phase - 1];
   for (let i = 0; i < count; i++) {
     const cop = copPool[i];
     cop.root.visible = true;
@@ -1140,9 +1143,9 @@ function startRace(phase) {
     race.cops.push(cop);
   }
   for (let i = 0; i < 9; i++) spawnTraffic(true);
-  $('#hud-phase').textContent = phase;
-  $('#hud-world').textContent = w.name.split(' ')[0];
-  $('#hud-cops-label').textContent = `${count} ${count > 1 ? 'POLICIAIS' : 'POLICIAL'}`;
+  $('#hud-phase').textContent = training ? '—' : phase;
+  $('#hud-world').textContent = training ? 'TREINO LIVRE' : w.name.split(' ')[0];
+  $('#hud-cops-label').textContent = training ? 'SEM POLÍCIA' : `${count} ${count > 1 ? 'POLICIAIS' : 'POLICIAL'}`;
   $('#hud-popups').innerHTML = '';
   $('#result-screen').classList.add('hidden');
   $('#pause-screen').classList.add('hidden');
@@ -1151,7 +1154,7 @@ function startRace(phase) {
   $('#damage-vignette').classList.remove('hit');
   showRaceMessage('3');
   audio.engine(0, true, false);
-  audio.siren(true);
+  audio.siren(!training);
   focusShadow(race.x, PLAYER_Z);
   camera.position.set(race.x * 0.82, 2.85, PLAYER_Z + 7.3);
   camera.fov = 58;
@@ -1184,7 +1187,14 @@ function hitTraffic(item) {
   hudPopup('BATIDA!', 'bad');
   $('#game').classList.add('shake');
   setTimeout(() => $('#game').classList.remove('shake'), 360);
-  if (race.health <= 0) endRace('wrecked');
+  if (race.health <= 0) {
+    if (race.training) {
+      race.health = 40;
+      hudPopup('TREINO: carro consertado!', 'good');
+    } else {
+      endRace('wrecked');
+    }
+  }
 }
 function nearMiss() {
   race.combo += 1;
@@ -1222,7 +1232,9 @@ function updateRace(dt) {
   race.braking = input.brake;
   race.nitroInput = input.nitro;
   const nitroOn = race.nitroInput && race.nitro > 0.5;
-  const target = nitroOn ? stats.maxSpeed * 1.02 : race.braking ? stats.maxSpeed * 0.22 : stats.maxSpeed * 0.82;
+  let target = nitroOn ? stats.maxSpeed * 1.02 : race.braking ? stats.maxSpeed * 0.22 : stats.maxSpeed * 0.82;
+  /* no treino, fora da pista o carro perde velocidade (areia/grama) */
+  if (race.training && Math.abs(race.x) > ROAD_HALF) target *= 0.55;
   const rate = race.braking ? 3.4 : nitroOn ? 1.25 + stats.acceleration * 0.085 : 0.75 + stats.acceleration * 0.055;
   race.speed = lerp(race.speed, target, clamp(dt * rate, 0, 1));
   if (race.braking && race.speed < 0.5) race.speed = 0;
@@ -1231,8 +1243,10 @@ function updateRace(dt) {
   const steerRate = 3.5 + stats.handling * 0.31;
   race.vx = lerp(race.vx, race.steer * steerRate, clamp(dt * 8.5, 0, 1));
   race.x += race.vx * dt;
-  if (race.x < PLAYER_MIN_X) { race.x = PLAYER_MIN_X; race.vx = 0; }
-  if (race.x > PLAYER_MAX_X) { race.x = PLAYER_MAX_X; race.vx = 0; }
+  const minX = race.training ? -16 : PLAYER_MIN_X;
+  const maxX = race.training ? 16 : PLAYER_MAX_X;
+  if (race.x < minX) { race.x = minX; race.vx = 0; }
+  if (race.x > maxX) { race.x = maxX; race.vx = 0; }
   race.traveled += race.speed * dt;
   race.invuln = Math.max(0, race.invuln - dt);
   if (race.comboTimer > 0) {
@@ -1268,20 +1282,25 @@ function updateRace(dt) {
   }
   if (race.state === 'over') return;
   if (race.state === 'run' && Math.random() < dt * 1.15) spawnTraffic(false);
-  /* polícia */
-  const baseCopSpeed = COP_SPEED_KMH[race.phase - 1] / SPEED_DIV;
+  /* polícia caçando de verdade: cada fase ela fica mais perto da sua
+     velocidade máxima (carros mais rápidos enfrentam viaturas mais rápidas) */
+  const copTopKmh = race.stats.topSpeed * (0.9 + (race.phase - 1) * 0.014);
+  const baseCopSpeed = copTopKmh / SPEED_DIV;
+  const chaseGain = 0.9 + race.phase * 0.04;
+  const trackRate = 2.0 + race.phase * 0.35;
   for (let i = 0; i < race.cops.length; i++) {
     const c = race.cops[i];
     const gap = c.root.position.z - PLAYER_Z;
     const targetGap = 10 + i * 4.2;
-    let desired = race.speed + (gap - targetGap) * 0.7;
-    const lo = Math.min(race.speed * 0.86, baseCopSpeed * 0.9);
-    const hi = Math.max(race.speed * 1.1, baseCopSpeed * 1.05);
+    let desired = race.speed + (gap - targetGap) * chaseGain;
+    const catchBoost = gap > 55 ? 1.22 : 1;
+    const lo = race.braking ? baseCopSpeed * 0.92 : Math.min(baseCopSpeed * 0.92, race.speed * 1.02);
+    const hi = Math.max(race.speed * 1.12, baseCopSpeed * 1.06) * catchBoost;
     desired = clamp(desired, lo, hi);
     c.v = desired;
     c.root.position.z += (race.speed - c.v) * dt;
     const wantX = clamp(race.x + (i === 0 ? 0 : i % 2 ? 1.9 : -1.9), -4.4, 4.4);
-    c.root.position.x = lerp(c.root.position.x, wantX, clamp(dt * 2.3, 0, 1));
+    c.root.position.x = lerp(c.root.position.x, wantX, clamp(dt * trackRate, 0, 1));
     spinWheels(c.wheels, race.speed * dt / 0.34);
     if (c.root.position.z < PLAYER_Z + 1.5) c.root.position.z = PLAYER_Z + 1.5;
   }
@@ -1295,7 +1314,7 @@ function updateRace(dt) {
   if (race.state === 'over') return;
   /* câmera */
   const nitroNow = nitroOn && race.speed > 4;
-  camera.position.x = lerp(camera.position.x, race.x * 0.82, clamp(dt * 4.5, 0, 1));
+  camera.position.x = lerp(camera.position.x, race.x * (race.training ? 0.97 : 0.82), clamp(dt * 4.5, 0, 1));
   camera.position.y = lerp(camera.position.y, 2.85 + (race.speed / stats.maxSpeed) * 0.22, clamp(dt * 3, 0, 1));
   camera.position.z = lerp(camera.position.z, PLAYER_Z + 7.3, clamp(dt * 4, 0, 1));
   if (race.shake > 0.01) {
@@ -1304,7 +1323,7 @@ function updateRace(dt) {
     camera.position.z += rand(-0.5, 0.5) * race.shake * 0.2;
     race.shake = Math.max(0, race.shake - dt * 2.1);
   }
-  camera.lookAt(race.x * 0.94, 0.95, PLAYER_Z - 9.5);
+  camera.lookAt(race.x * (race.training ? 0.99 : 0.94), 0.95, PLAYER_Z - 9.5);
   camera.rotateZ(-race.vx * 0.0035);
   const targetFov = nitroNow ? 67 : 58;
   if (Math.abs(camera.fov - targetFov) > 0.05) {
@@ -1339,16 +1358,18 @@ function updateHud() {
   if (!race.stats) return;
   const speed = Math.min(999, Math.round(race.speed * SPEED_DIV));
   $('#hud-speed').textContent = String(speed).padStart(3, '0');
-  const pct = clamp(race.traveled / race.distanceGoal, 0, 1) * 100;
+  const pct = race.training ? 0 : clamp(race.traveled / race.distanceGoal, 0, 1) * 100;
   $('#hud-progress').style.width = `${pct}%`;
-  $('#hud-distance').textContent = `${nf.format(Math.floor(race.traveled))} / ${nf.format(race.distanceGoal)} m`;
+  $('#hud-distance').textContent = race.training
+    ? 'TREINO LIVRE'
+    : `${nf.format(Math.floor(race.traveled))} / ${nf.format(race.distanceGoal)} m`;
   $('#hud-nitro').style.width = `${clamp(race.nitro / race.maxNitro, 0, 1) * 100}%`;
   $('#hud-health').style.width = `${clamp(race.health, 0, 100)}%`;
   $('#hud-bonus').textContent = money(race.bonus);
   $('#hud-combo').textContent = race.combo > 1 ? `COMBO x${race.combo}` : '';
   const near = nearestCop();
   $('#hud-cop-gap').textContent = near.gap > 90 ? 'LONGE' : `${Math.max(0, Math.round(near.gap))} m`;
-  $('#hud-cops-label').textContent = `${race.cops.length} ${race.cops.length > 1 ? 'POLICIAIS' : 'POLICIAL'}`;
+  $('#hud-cops-label').textContent = race.training ? 'SEM POLÍCIA' : `${race.cops.length} ${race.cops.length > 1 ? 'POLICIAIS' : 'POLICIAL'}`;
   $('#hud-busted-bar').style.width = `${clamp(race.busted / 1.2, 0, 1) * 100}%`;
   $('#hud-busted').style.opacity = race.busted > 0.01 ? '1' : '0.42';
   const nitroBtn = $('.ctrl-btn.nitro');
