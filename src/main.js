@@ -802,7 +802,9 @@ function renderGarage() {
     btn.classList.remove('is-owned');
     btn.innerHTML = `<span>EQUIPAR</span><span class="arrow">↗</span>`;
   }
-  $('#garage-car-picker').innerHTML = save.ownedCars.map((id) => {
+  /* garagem segue a ordem oficial da lista: 1º o Lancer, depois a sequência */
+  const ownedOrdered = [...save.ownedCars].sort((a, b) => carById(a).index - carById(b).index);
+  $('#garage-car-picker').innerHTML = ownedOrdered.map((id) => {
     const c = carById(id);
     return `
       <button class="garage-chip ${id === car.id ? 'selected' : ''}" type="button" data-car="${id}" title="${c.name}">
@@ -929,7 +931,7 @@ function renderParts() {
       <span>${installed ? `Doada pelo ${installed.short} · ${modText(installed.part.mods)}` : 'Instale uma peça de outro carro da sua garagem.'}</span>
     </div>
     <div class="parts-list">`;
-  html += save.ownedCars.map((id) => {
+  html += [...save.ownedCars].sort((a, b) => carById(a).index - carById(b).index).map((id) => {
     const donor = carById(id);
     const holderId = save.parts[id] || id;
     const holder = carById(holderId);
