@@ -7,6 +7,7 @@ import {
 } from './data.js';
 import {
   createCarModel, createPoliceModel, createTruckModel,
+  createGLBCarModel, createGLBPoliceModel, preloadGLBModels, glbReady,
   TRAFFIC_CAR_SPECS, TRAFFIC_TRUCK_SPECS, policeMats, getGlowTexture,
 } from './models.js';
 import { createWorldSystem } from './world.js';
@@ -297,7 +298,18 @@ function carSpec(car) {
   return { type: car.type, paint: car.paint, spoiler: car.spoiler, extras: car.extras };
 }
 function buildPlayerCar(car, opts = {}) {
+  /* modelo 3D baixado de site de modelagem, com reserva procedural */
+  if (car.glb && glbReady(car.glb)) {
+    const glb = createGLBCarModel(car.glb, carSpec(car), customFor(car.id), { shadow: !!opts.shadow });
+    if (glb) return glb;
+  }
   return createCarModel(carSpec(car), customFor(car.id), opts);
+}
+function spinWheels(wheels, amount) {
+  for (const wheel of wheels || []) {
+    const axis = wheel.userData.spinAxis || 'z';
+    wheel.rotation[axis] -= amount;
+  }
 }
 let menuCar = null;
 function setMenuCar() {
@@ -929,32 +941,53 @@ const race = {
 const input = { left: false, right: false, brake: false, nitro: false };
 const trafficPool = { cars: [], trucks: [] };
 const copPool = [];
+const TRAFFIC_GLB_CARS = [
+  ['kenney/sedan', 'sedan'], ['kenney/taxi', 'sedan'], ['kenney/van', 'sedan'],
+  ['kenney/suv', 'hatch'], ['kenney/hatchback-sports', 'hatch'], ['kenney/sedan-sports', 'sedan'],
+];
 function buildTrafficPool() {
   if (trafficPool.cars.length) return;
   for (let i = 0; i < 12; i++) {
-    const built = createCarModel(TRAFFIC_CAR_SPECS[i % TRAFFIC_CAR_SPECS.length], {}, { detail: 'low' });
+    const [key, type] = TRAFFIC_GLB_CARS[i % TRAFFIC_GLB_CARS.length];
+    let built = glbReady(key) ? createGLBCarModel(key, { type, paint: '#ffffff' }, {}, { tint: false }) : null;
+    if (!built) built = createCarModel(TRAFFIC_CAR_SPECS[i % TRAFFIC_CAR_SPECS.length], {}, { detail: 'low' });
     built.root.visible = false;
     built.busy = false;
     addCarGlows(built, true, true);
     raceGroup.add(built.root);
     trafficPool.cars.push(built);
   }
-  for (const spec of TRAFFIC_TRUCK_SPECS) {
-    const built = createTruckModel(spec.kind, { detail: 'low', cabColor: spec.cabColor, cargoColor: spec.cargoColor });
+  const truckKeys = ['kenney/truck', 'kenney/delivery'];
+  for (let i = 0; i < TRAFFIC_TRUCK_SPECS.length; i++) {
+    const spec = TRAFFIC_TRUCK_SPECS[i];
+    const key = truckKeys[i % truckKeys.length];
+    let built = glbReady(key)
+      ? createGLBCarModel(key, { type: 'sedan', paint: '#ffffff' }, {}, { tint: false, targetWidth: 2.35 })
+      : null;
+    if (!built) {
+      built = createTruckModel(spec.kind, { detail: 'low', cabColor: spec.cabColor, cargoColor: spec.cargoColor });
+      addGlow(built.model, built.halfL + 0.02, 1.05, 0.86, headGlowMat, 0.8);
+      addGlow(built.model, built.halfL + 0.02, 1.05, -0.86, headGlowMat, 0.8);
+      addGlow(built.model, -built.halfL - 0.02, 1.05, 0.9, tailGlowMat, 0.7);
+      addGlow(built.model, -built.halfL - 0.02, 1.05, -0.9, tailGlowMat, 0.7);
+    } else {
+      addGlow(built.model, built.halfL + 0.02, 0.85, built.halfW * 0.72, headGlowMat, 0.75);
+      addGlow(built.model, built.halfL + 0.02, 0.85, -built.halfW * 0.72, headGlowMat, 0.75);
+      addGlow(built.model, -built.halfL - 0.02, 0.85, built.halfW * 0.72, tailGlowMat, 0.65);
+      addGlow(built.model, -built.halfL - 0.02, 0.85, -built.halfW * 0.72, tailGlowMat, 0.65);
+    }
     built.root.visible = false;
     built.busy = false;
-    addGlow(built.model, built.halfL + 0.02, 1.05, 0.86, headGlowMat, 0.8);
-    addGlow(built.model, built.halfL + 0.02, 1.05, -0.86, headGlowMat, 0.8);
-    addGlow(built.model, -built.halfL - 0.02, 1.05, 0.9, tailGlowMat, 0.7);
-    addGlow(built.model, -built.halfL - 0.02, 1.05, -0.9, tailGlowMat, 0.7);
     raceGroup.add(built.root);
     trafficPool.trucks.push(built);
   }
 }
 function buildCopPool() {
   if (copPool.length) return;
+  const useGLB = glbReady('kenney/police');
   for (let i = 0; i < 10; i++) {
-    const built = createPoliceModel(i);
+    const built = useGLB ? createGLBPoliceModel() : createPoliceModel(i);
+    if (!built) continue;
     built.root.visible = false;
     built.model.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     addCarGlows(built, true, false);
@@ -1052,7 +1085,7 @@ function startRace(phase) {
     cop.root.position.set(clamp(race.x + (i === 0 ? 0 : i % 2 ? 1.85 : -1.85), -4.4, 4.4), 0, PLAYER_Z + 15 + i * 4.6);
     cop.root.rotation.y = Math.PI / 2;
     cop.v = stats.maxSpeed * 0.82;
-    cop.wheels.forEach((wheel) => { wheel.rotation.z = 0; });
+    cop.wheels.forEach((wheel) => { if ((wheel.userData.spinAxis || 'z') === 'z') wheel.rotation.z = 0; });
     race.cops.push(cop);
   }
   for (let i = 0; i < 9; i++) spawnTraffic(true);
@@ -1160,14 +1193,14 @@ function updateRace(dt) {
     player.root.rotation.y = Math.PI / 2 - race.vx * 0.012;
     player.model.rotation.x = clamp(-race.vx * 0.009, -0.08, 0.08);
     player.model.rotation.z = clamp((race.braking ? 0.03 : 0) + (nitroOn ? -0.02 : 0), -0.05, 0.05);
-    for (const wheel of player.wheels) wheel.rotation.z -= race.speed * dt / 0.34;
+    spinWheels(player.wheels, race.speed * dt / 0.34);
   }
   /* trânsito */
   for (let i = race.traffic.length - 1; i >= 0; i--) {
     const t = race.traffic[i];
     const z = t.root.position.z + (race.speed - t.v) * dt;
     t.root.position.z = z;
-    for (const wheel of t.wheels) wheel.rotation.z -= Math.abs(t.v) * dt / 0.35;
+    spinWheels(t.wheels, Math.abs(t.v) * dt / 0.35);
     if (player) {
       const dx = Math.abs(t.root.position.x - race.x);
       const dz = Math.abs(z - PLAYER_Z);
@@ -1198,7 +1231,7 @@ function updateRace(dt) {
     c.root.position.z += (race.speed - c.v) * dt;
     const wantX = clamp(race.x + (i === 0 ? 0 : i % 2 ? 1.9 : -1.9), -4.4, 4.4);
     c.root.position.x = lerp(c.root.position.x, wantX, clamp(dt * 2.3, 0, 1));
-    for (const wheel of c.wheels) wheel.rotation.z -= race.speed * dt / 0.34;
+    spinWheels(c.wheels, race.speed * dt / 0.34);
     if (c.root.position.z < PLAYER_Z + 1.5) c.root.position.z = PLAYER_Z + 1.5;
   }
   const tflash = performance.now() * 0.012;
@@ -1618,8 +1651,21 @@ async function init() {
   requestAnimationFrame(loop);
   const bar = $('#loading-bar');
   const label = $('#loading-label');
+  /* baixa os modelos 3D dos sites de modelagem (Kenney + Poly Pizza) */
+  const glbKeys = [
+    ...new Set([
+      ...CARS.map((c) => c.glb),
+      ...TRAFFIC_GLB_CARS.map(([k]) => k),
+      'kenney/truck', 'kenney/delivery', 'kenney/police',
+    ]),
+  ];
+  await preloadGLBModels(glbKeys, (done, total) => {
+    bar.style.width = `${Math.round((done / total) * 45)}%`;
+    label.textContent = `BAIXANDO MODELOS 3D ${done}/${total}`;
+  });
+  setMenuCar();
   await buildThumbnails((p, car) => {
-    bar.style.width = `${Math.round(p * 100)}%`;
+    bar.style.width = `${45 + Math.round(p * 55)}%`;
     label.textContent = `MODELANDO ${car.short} 3D`;
   });
   bar.style.width = '100%';

@@ -29,4 +29,6 @@ npm run build    # gera a pasta dist/ pronta para publicar
 
 O arquivo **`download/gridline-fuga-3d.zip`** (e a cópia em `dist/gridline-fuga-3d.zip`) contém o jogo completo pronto para baixar: extraia, sirva a pasta com qualquer servidor estático (ex.: `npx serve .` ou hospede em qualquer site) e abra no celular. No navegador do celular dá para usar **"Adicionar à tela inicial"** para instalar como app.
 
-Tecnologia: Vite + Three.js. Todos os carros, caminhões, viaturas e cenários são modelos 3D gerados no código (sem arquivos externos), leves para rodar no celular.
+**Site de download (GitHub Pages):** https://hacks318.github.io/gridline-fuga/site/ · **Jogar online:** https://hacks318.github.io/gridline-fuga/
+
+Tecnologia: Vite + Three.js. Os carros do jogador, o trânsito, a polícia e os caminhões usam **modelos 3D GLB baixados de sites de modelagem** (pasta `public/models/`): Kenney Car Kit (CC0 — kenney.nl: sedã, táxi, van, SUV, polícia, caminhões e carros de corrida) e Poly Pizza (poly.pizza, CC0/CC-BY: Nissan GT-R, Mazda RX-7, Chevrolet Camaro, Dodge Charger, Dodge Challenger e Ferrari). A pintura da garagem é aplicada sobre a lataria desses modelos; se um arquivo GLB falhar ao carregar, o jogo usa modelos procedurais equivalentes como reserva. Cenários (litoral, deserto e neon) são gerados no código.

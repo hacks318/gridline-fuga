@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 /* ==========================================================================
    MODELOS 3D PROCEDURAIS
@@ -334,3 +335,246 @@ export const TRAFFIC_TRUCK_SPECS = [
   { kind: 'semi', cabColor: '#b8322c', cargoColor: '#eceae2' }, { kind: 'semi', cabColor: '#25527f', cargoColor: '#d8d6cc' },
   { kind: 'box', cabColor: '#d79a26', cargoColor: '#f0ede4' }, { kind: 'semi', cabColor: '#3b3f45', cargoColor: '#e2dfd6' },
 ];
+
+/* ==========================================================================
+   MODELOS 3D DE SITES DE MODELAGEM (GLB)
+   - Kenney Car Kit (kenney.nl, CC0): trânsito, polícia e caminhões.
+   - Poly Pizza (poly.pizza, CC0/CC-BY): carros reais (GT-R, RX-7, Camaro,
+     Charger, Challenger, Ferrari) usados como carros do jogador.
+   Os modelos são normalizados (centro, chão, escala) e a lataria é pintada
+   com a cor escolhida na garagem. Se um arquivo falhar, o jogo usa os
+   modelos procedurais acima como reserva.
+   ========================================================================== */
+const gltfLoader = new GLTFLoader();
+const glbTemplates = new Map();
+const GLB_YAW = {
+  // frente +Z é o padrão dos modelos; ajuste fino por modelo se precisar
+};
+export function glbReady(key) { return glbTemplates.has(key); }
+export async function preloadGLBModels(keys, onProgress) {
+  const unique = [...new Set(keys.filter(Boolean))];
+  let done = 0;
+  await Promise.allSettled(unique.map(async (key) => {
+    try {
+      const url = `${import.meta.env.BASE_URL}models/${key}.glb`;
+      const gltf = await gltfLoader.loadAsync(url);
+      glbTemplates.set(key, gltf.scene);
+    } catch { /* reserva procedural */ }
+    done += 1;
+    if (onProgress) onProgress(done, unique.length, key);
+  }));
+}
+
+const kenneyBodyCache = new Map();
+function kenneyBodyColor(image) {
+  const uuid = image && image.src ? image.src : 'kenney';
+  if (kenneyBodyCache.has(uuid)) return kenneyBodyCache.get(uuid);
+  let found = null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = image.width; c.height = image.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    const hist = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 10) continue;
+      const k = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+      hist.set(k, (hist.get(k) || 0) + 1);
+    }
+    let best = 0;
+    for (const [k, count] of hist) {
+      const [r, g, b] = k.split(',').map(Number);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx ? (mx - mn) / mx : 0;
+      if (sat > 0.32 && mx > 60 && count > best) { best = count; found = [r, g, b]; }
+    }
+  } catch { found = null; }
+  kenneyBodyCache.set(uuid, found);
+  return found;
+}
+const kenneyTexCache = new Map();
+function kenneyBodyColorFromUVs(scene, map) {
+  const image = map && map.image;
+  if (!image) return null;
+  try {
+    const c = document.createElement('canvas');
+    c.width = image.width; c.height = image.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    const hist = new Map();
+    let sampled = 0;
+    scene.traverse((o) => {
+      if (!o.isMesh || !/body/i.test(o.name || '')) return;
+      const uv = o.geometry && o.geometry.attributes && o.geometry.attributes.uv;
+      if (!uv) return;
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i), v = uv.getY(i);
+        const px = Math.min(c.width - 1, Math.max(0, Math.floor(u * c.width)));
+        const py = Math.min(c.height - 1, Math.max(0, Math.floor((map.flipY ? 1 - v : v) * c.height)));
+        const idx = (py * c.width + px) * 4;
+        if (data[idx + 3] < 10) continue;
+        const k = `${data[idx]},${data[idx + 1]},${data[idx + 2]}`;
+        hist.set(k, (hist.get(k) || 0) + 1);
+        sampled += 1;
+      }
+    });
+    if (!sampled) return null;
+    let best = 0, found = null;
+    for (const [k, count] of hist) {
+      const [r, g, b] = k.split(',').map(Number);
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const sat = mx ? (mx - mn) / mx : 0;
+      if (sat > 0.3 && mx > 60 && count > best) { best = count; found = [r, g, b]; }
+    }
+    return found;
+  } catch { return null; }
+}
+function recolorKenneyTexture(map, tintHex, bodyOverride) {
+  if (!map || !map.image || !tintHex) return map;
+  const body = bodyOverride || kenneyBodyColor(map.image);
+  const cacheKey = `${map.uuid}|${tintHex}|${body ? body.join(',') : 'none'}`;
+  if (kenneyTexCache.has(cacheKey)) return kenneyTexCache.get(cacheKey);
+  if (!body) { kenneyTexCache.set(cacheKey, map); return map; }
+  const tint = new THREE.Color(tintHex);
+  const tr = Math.round(tint.r * 255), tg = Math.round(tint.g * 255), tb = Math.round(tint.b * 255);
+  const bodyLum = Math.max(1, body[0] * 0.3 + body[1] * 0.59 + body[2] * 0.11);
+  const c = document.createElement('canvas');
+  c.width = map.image.width; c.height = map.image.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(map.image, 0, 0);
+  const img = ctx.getImageData(0, 0, c.width, c.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 10) continue;
+    const dr = d[i] - body[0], dg = d[i + 1] - body[1], db = d[i + 2] - body[2];
+    if (dr * dr + dg * dg + db * db <= 30 * 30) {
+      const lum = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+      const f = Math.max(0.72, Math.min(1.12, lum / bodyLum));
+      d[i] = Math.min(255, tr * f); d[i + 1] = Math.min(255, tg * f); d[i + 2] = Math.min(255, tb * f);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = map.wrapS;
+  tex.flipY = map.flipY;
+  tex.anisotropy = 4;
+  kenneyTexCache.set(cacheKey, tex);
+  return tex;
+}
+function collectGLBWheels(rootObj) {
+  const wheels = [];
+  const visit = (o) => {
+    for (const child of o.children) {
+      if (/wheel|tire|tyre/i.test(child.name || '')) {
+        child.userData.spinAxis = 'x';
+        wheels.push(child);
+      } else {
+        visit(child);
+      }
+    }
+  };
+  visit(rootObj);
+  return wheels;
+}
+
+export function createGLBCarModel(key, spec = {}, custom = {}, opts = {}) {
+  const template = glbTemplates.get(key);
+  if (!template) return null;
+  const sc = spec.scale || [1, 1, 1];
+  const profile = PROFILES[spec.type] || PROFILES.sedan;
+  const clone = template.clone(true);
+  clone.traverse((o) => {
+    if (o.isMesh) {
+      o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      if (opts.shadow) { o.castShadow = true; o.receiveShadow = false; }
+    }
+  });
+  /* pintura da lataria */
+  const tintColor = custom.paint || spec.paint || '#e2231a';
+  let paintMat = null;
+  if (opts.tint !== false) {
+    if (key.startsWith('kenney/')) {
+      let firstMap = null;
+      clone.traverse((o) => {
+        if (firstMap || !o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const withMap = mats.find((m) => m && m.map);
+        if (withMap) firstMap = withMap.map;
+      });
+      const bodyColor = firstMap ? kenneyBodyColorFromUVs(clone, firstMap) : null;
+      clone.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) if (m && m.map) m.map = recolorKenneyTexture(m.map, tintColor, bodyColor);
+      });
+    } else {
+      clone.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m && /body|chasis|chassis|paint/i.test(m.name || '')) { m.color.set(tintColor); paintMat = m; }
+        }
+      });
+    }
+  }
+
+  const box = new THREE.Box3().setFromObject(clone);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const lengthIsZ = size.z >= size.x;
+  const rawLength = lengthIsZ ? size.z : size.x;
+  const rawWidth = lengthIsZ ? size.x : size.z;
+  let scale;
+  if (opts.targetWidth) scale = opts.targetWidth / rawWidth;
+  else if (opts.targetLength) scale = opts.targetLength / rawLength;
+  else if (key.startsWith('kenney/')) scale = (profile.W * sc[2]) / rawWidth;
+  else scale = (profile.L * sc[0]) / rawLength;
+  const length = rawLength * scale;
+  const width = rawWidth * scale;
+  const height = size.y * scale;
+
+  const inner = new THREE.Group();
+  clone.position.set(-center.x, -box.min.y, -center.z);
+  inner.add(clone);
+  const holder = new THREE.Group();
+  holder.add(inner);
+  holder.scale.setScalar(scale);
+  const yaw = GLB_YAW[key] != null ? GLB_YAW[key] : (lengthIsZ ? Math.PI / 2 : 0);
+  holder.rotation.y = yaw;
+
+  const model = new THREE.Group();
+  model.add(holder);
+  model.userData.height = height;
+
+  const wheels = collectGLBWheels(clone);
+  const root = new THREE.Group();
+  root.add(model);
+  root.rotation.y = Math.PI / 2;
+
+  const neonColor = custom.neon && custom.neon !== 'none' ? custom.neon : null;
+  if (neonColor) {
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: getGlowTexture(), color: neonColor, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(length * 1.22, width * 1.75), glowMat);
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.035;
+    glow.renderOrder = 2;
+    root.add(glow);
+  }
+  return { root, model, wheels, paintMat, halfW: width / 2, halfL: length / 2 };
+}
+
+export function createGLBPoliceModel() {
+  const built = createGLBCarModel('kenney/police', { type: 'sedan', paint: '#eef1f2' }, {}, { tint: false, shadow: true, targetWidth: 1.92 });
+  if (!built) return null;
+  const h = built.model.userData.height || 1.6;
+  box(0.44, 0.1, 1.34, trimMat, -0.25, h + 0.02, 0, built.model);
+  box(0.4, 0.13, 0.58, policeMats.red, -0.25, h + 0.12, -0.33, built.model);
+  box(0.4, 0.13, 0.58, policeMats.blue, -0.25, h + 0.12, 0.33, built.model);
+  return built;
+}

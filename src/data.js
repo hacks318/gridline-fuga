@@ -99,6 +99,29 @@ export const CARS = RAW_CARS.map((r, index) => ({
   unlockPhase: r[5] === 'phase' ? index : null,
 }));
 
+/* Modelos 3D baixados de sites de modelagem (carregados de public/models/):
+   - Poly Pizza (poly.pizza): modelos reais dos carros abaixo.
+   - Kenney Car Kit (kenney.nl, CC0): variantes por tipo de carroceria. */
+const POLY_GLB = {
+  'gtr-r35': 'poly/gtr-r35',
+  'rx-7': 'poly/rx-7',
+  camaro: 'poly/camaro',
+  charger: 'poly/charger',
+  challenger: 'poly/challenger',
+  'ferrari-sf90': 'poly/ferrari-f40',
+};
+const KENNEY_BY_TYPE = {
+  sedan: ['kenney/sedan', 'kenney/sedan-sports'],
+  coupe: ['kenney/hatchback-sports', 'kenney/sedan-sports'],
+  muscle: ['kenney/sedan-sports', 'kenney/sedan'],
+  hatch: ['kenney/hatchback-sports', 'kenney/suv'],
+  super: ['kenney/race-future', 'kenney/race'],
+  hyper: ['kenney/race-future', 'kenney/race'],
+};
+for (const car of CARS) {
+  car.glb = POLY_GLB[car.id] || KENNEY_BY_TYPE[car.type][car.index % 2];
+}
+
 export const DEFAULT_SAVE = {
   money: 0,
   ownedCars: ['lancer-evo-x'],
