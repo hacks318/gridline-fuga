@@ -122,6 +122,12 @@ for (const car of CARS) {
   car.glb = POLY_GLB[car.id] || KENNEY_BY_TYPE[car.type][car.index % 2];
 }
 
+/* Velocidade máxima sobe carro a carro, sem exagero:
+   Lancer 232 km/h → SF90 348 km/h (+4 km/h por carro da lista). */
+for (const car of CARS) {
+  car.topSpeed = 232 + car.index * 4;
+}
+
 /* Modelos realistas do Sketchfab (CC-BY/CC0, otimizados com gltf-transform),
    carregados sob demanda quando o carro é exibido. */
 const SF_GLB = [

@@ -642,7 +642,7 @@ function showView(view) {
 let shopPreviewId = save.selectedCarId;
 function statRows(car) {
   const rows = [
-    ['VELOCIDADE', `${Math.round(car.topSpeed)} km/h`, car.topSpeed / 420],
+    ['VELOCIDADE', `${Math.round(car.topSpeed)} km/h`, car.topSpeed / 348],
     ['ACELERAÇÃO', car.acceleration.toFixed(1), car.acceleration / 10],
     ['CURVA', car.handling.toFixed(1), car.handling / 10],
     ['BLINDAGEM', car.armor.toFixed(1), car.armor / 10],
