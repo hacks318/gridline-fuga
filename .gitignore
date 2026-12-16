@@ -1,6 +1,0 @@
-node_modules/
-dist/
-assets/
-*.zip
-!download/gridline-fuga-3d.zip
-.DS_Store
