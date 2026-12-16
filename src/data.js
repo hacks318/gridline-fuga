@@ -122,6 +122,19 @@ for (const car of CARS) {
   car.glb = POLY_GLB[car.id] || KENNEY_BY_TYPE[car.type][car.index % 2];
 }
 
+/* Modelos realistas do Sketchfab (CC-BY/CC0, otimizados com gltf-transform),
+   carregados sob demanda quando o carro é exibido. */
+const SF_GLB = [
+  'lancer-evo-x', 'skyline-r34', 'supra-mk4', 'impreza-wrx', 'mustang', 'porsche-911',
+  'huracan', 'aventador', 'chiron', 'mclaren-p1', 'civic-type-r', 'nsx', 'corvette',
+  'ford-gt', 'bmw-m3', 'amg-gt', 'audi-r8', 'porsche-cayman', 'mclaren-720s',
+  'veyron', 'agera', 'rx-8', 'bmw-m5', 'supra-mk5',
+  'gtr-r35', 'rx-7', 'camaro', 'charger', 'challenger', 'ferrari-sf90',
+];
+for (const car of CARS) {
+  if (SF_GLB.includes(car.id)) car.glbSf = 'sketchfab/' + car.id;
+}
+
 export const DEFAULT_SAVE = {
   money: 0,
   ownedCars: ['lancer-evo-x'],

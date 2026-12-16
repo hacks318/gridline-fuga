@@ -298,6 +298,11 @@ function carSpec(car) {
   return { type: car.type, paint: car.paint, spoiler: car.spoiler, extras: car.extras };
 }
 function buildPlayerCar(car, opts = {}) {
+  /* modelo realista do Sketchfab (quando já baixado) tem prioridade */
+  if (car.glbSf && glbReady(car.glbSf)) {
+    const glb = createGLBCarModel(car.glbSf, carSpec(car), customFor(car.id), { shadow: !!opts.shadow });
+    if (glb) return glb;
+  }
   /* modelo 3D baixado de site de modelagem, com reserva procedural */
   if (car.glb && glbReady(car.glb)) {
     const glb = createGLBCarModel(car.glb, carSpec(car), customFor(car.id), { shadow: !!opts.shadow });
@@ -315,6 +320,7 @@ let menuCar = null;
 function setMenuCar() {
   if (menuCar) { scene.remove(menuCar.root); menuCar = null; }
   const car = carById(save.selectedCarId);
+  queueMicrotask(() => ensureSketchfab(car));
   const built = buildPlayerCar(car, { detail: 'high', shadow: true });
   built.root.position.set(0.6, 0, -16);
   addCarGlows(built, false, true);
@@ -466,6 +472,46 @@ async function buildThumbnails(progress) {
   studioState.carId = null;
 }
 
+/* Modelos realistas do Sketchfab: carregam sob demanda (são maiores),
+   para o jogo abrir rápido no celular. Ao chegarem, a miniatura e o
+   carro exibido são atualizados na hora. */
+const sfLoading = new Set();
+function regenerateThumb(car) {
+  const slot = studioState.slot;
+  const prevW = studioRenderer.domElement.width;
+  const prevH = studioRenderer.domElement.height;
+  studioRenderer.setPixelRatio(1);
+  studioRenderer.setSize(360, 220, false);
+  studioCamera.aspect = 360 / 220;
+  studioCamera.position.set(0, 2.5, 6.65);
+  studioCamera.lookAt(0, 0.72, 0);
+  studioCamera.updateProjectionMatrix();
+  showStudioCar(car, 'med');
+  studioPivot.rotation.y = 2.45;
+  studioRenderer.render(studioScene, studioCamera);
+  thumbs[car.id] = studioRenderer.domElement.toDataURL('image/png');
+  if (slot && studioState.visible) {
+    sizeStudioToSlot(slot);
+    if (prevW) studioRenderer.setSize(prevW, prevH, false);
+  }
+}
+function ensureSketchfab(car) {
+  const key = car && car.glbSf;
+  if (!key || glbReady(key) || sfLoading.has(key)) return;
+  sfLoading.add(key);
+  preloadGLBModels([key]).then(() => {
+    sfLoading.delete(key);
+    if (!glbReady(key)) return;
+    regenerateThumb(car);
+    if (save.selectedCarId === car.id && !race.active) setMenuCar();
+    if (currentView === 'shop') renderShop();
+    if (studioState.visible && studioState.carId === car.id && studioState.slot) {
+      studioState.carId = null;
+      mountStudio(studioState.slot, car.id);
+    }
+  }).catch(() => sfLoading.delete(key));
+}
+
 /* ==========================================================================
    UI GERAL
    ========================================================================== */
@@ -579,11 +625,13 @@ function showView(view) {
   if (view === 'worlds') renderWorlds();
   if (view === 'shop') {
     if (!shopPreviewId) shopPreviewId = save.selectedCarId;
+    ensureSketchfab(carById(shopPreviewId));
     renderShop();
     mountStudio($('#shop-studio'), shopPreviewId);
   }
   if (view === 'garage') {
     garageCarId = save.selectedCarId;
+    ensureSketchfab(carById(garageCarId));
     renderGarage();
     mountStudio($('#garage-studio'), garageCarId);
   }
@@ -686,6 +734,7 @@ function renderShop() {
 }
 function selectShopCar(id) {
   shopPreviewId = id;
+  ensureSketchfab(carById(id));
   renderShop();
   if (currentView === 'shop') mountStudio($('#shop-studio'), id);
   audio.blip(440, 0.035, 'triangle', 0.02);

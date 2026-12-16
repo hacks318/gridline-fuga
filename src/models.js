@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 /* ==========================================================================
    MODELOS 3D PROCEDURAIS
@@ -351,6 +352,7 @@ const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
 dracoLoader.setDecoderConfig({ type: 'wasm' });
 gltfLoader.setDRACOLoader(dracoLoader);
+gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 const glbTemplates = new Map();
 const GLB_YAW = {
   // frente +Z é o padrão dos modelos; ajuste fino por modelo se precisar
@@ -520,7 +522,8 @@ export function createGLBCarModel(key, spec = {}, custom = {}, opts = {}) {
         if (!o.isMesh) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
-          if (m && /body|chasis|chassis|paint/i.test(m.name || '')) { m.color.set(tintColor); paintMat = m; }
+          /* modelos texturizados (Sketchfab realistas): mantem a pintura original */
+          if (m && !m.map && /body|chasis|chassis|paint/i.test(m.name || '')) { m.color.set(tintColor); paintMat = m; }
         }
       });
     }
