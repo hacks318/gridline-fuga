@@ -108,7 +108,7 @@ const POLY_GLB = {
   camaro: 'poly/camaro',
   charger: 'poly/charger',
   challenger: 'poly/challenger',
-  'ferrari-sf90': 'poly/ferrari-f40',
+  'ferrari-sf90': 'poly/ferrari-three',
 };
 const KENNEY_BY_TYPE = {
   sedan: ['kenney/sedan', 'kenney/sedan-sports'],

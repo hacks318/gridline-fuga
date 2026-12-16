@@ -1,0 +1,44 @@
+COMO COLOCAR OS MODELOS REALISTAS DO SKETCHFAB NO JOGO
+=========================================================
+1) Entre no Sketchfab com a sua conta e pesquise o nome do carro
+   (ex.: "Nissan Skyline GT-R R34", "Lamborghini Huracan", "Porsche 911").
+2) Filtre por: Downloadable (pode baixar) e licença CC0 ou CC-BY
+   (evite CC BY-NC, que não permite uso neste projeto público).
+3) Abra o modelo → botão Download → baixe no formato GLB (.glb).
+4) Renomeie o arquivo para o nome do carro da lista abaixo
+   e jogue nesta pasta:  corrida-3d\modelos-sketchfab\
+5) Prefira modelos de até ~10 MB (os gigantes de 100 MB+ pesam no celular).
+6) Avise "pronto, pode integrar" que eu coloco os modelos no jogo,
+   publico no GitHub e testo cada um.
+
+NOMES DOS ARQUIVOS (um .glb por carro):
+lancer-evo-x.glb        (Mitsubishi Lancer Evo X)
+skyline-r34.glb         (Nissan Skyline GT-R R34)
+supra-mk4.glb           (Toyota Supra MK4)
+supra-mk5.glb           (Toyota Supra MK5)
+impreza-wrx.glb         (Subaru Impreza WRX STI)
+rx-8.glb                (Mazda RX-8)
+civic-type-r.glb        (Honda Civic Type R)
+nsx.glb                 (Honda NSX)
+corvette.glb            (Chevrolet Corvette)
+mustang.glb             (Ford Mustang)
+ford-gt.glb             (Ford GT)
+bmw-m3.glb              (BMW M3)
+bmw-m5.glb              (BMW M5)
+amg-gt.glb              (Mercedes-Benz AMG GT)
+audi-r8.glb             (Audi R8)
+porsche-911.glb         (Porsche 911 Turbo)
+porsche-cayman.glb      (Porsche Cayman)
+aventador.glb           (Lamborghini Aventador)
+huracan.glb             (Lamborghini Huracán)
+mclaren-p1.glb          (McLaren P1)
+mclaren-720s.glb        (McLaren 720S)
+veyron.glb              (Bugatti Veyron)
+chiron.glb              (Bugatti Chiron)
+agera.glb               (Koenigsegg Agera)
+
+Já cobertos (não precisa baixar): GT-R R35, RX-7, Camaro, Charger,
+Challenger e Ferrari SF90.
+
+Obs.: modelos do Sketchfab costumam vir em .zip com o .glb dentro —
+é só extrair o .glb de dentro.

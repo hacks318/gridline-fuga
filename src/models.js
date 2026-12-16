@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 /* ==========================================================================
    MODELOS 3D PROCEDURAIS
@@ -346,6 +347,10 @@ export const TRAFFIC_TRUCK_SPECS = [
    modelos procedurais acima como reserva.
    ========================================================================== */
 const gltfLoader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+dracoLoader.setDecoderConfig({ type: 'wasm' });
+gltfLoader.setDRACOLoader(dracoLoader);
 const glbTemplates = new Map();
 const GLB_YAW = {
   // frente +Z é o padrão dos modelos; ajuste fino por modelo se precisar

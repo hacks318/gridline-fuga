@@ -1,6 +1,7 @@
 node_modules/
 dist/
 assets/
+modelos-sketchfab/*.glb
 *.zip
 !download/gridline-fuga-3d.zip
 .DS_Store
